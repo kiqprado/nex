@@ -3,11 +3,7 @@ import { WorkoutRunTime } from "../types/workout-runtime"
 
 import { FormattedDistance } from "../utils/formatter-display-data/formatted-distance"
 import { FormattedPace } from "../utils/formatter-display-data/formatted-pace"
-import { FormattedSpeed } from "../utils/formatter-display-data/formatted-speed"
 import { FormattedTimer } from "../utils/formatter-display-data/formatted-timer"
-import { FormattedElevationGain } from "../utils/formatter-display-data/formatted-elevation-gain"
-import { FormattedStep } from "../utils/formatter-display-data/formatted-steps"
-
 
 interface IWorkoutStatsBar {
   activity: Activity

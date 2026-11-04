@@ -1,6 +1,7 @@
+
 'use client'
 
-import { createContext, useState, useEffect, useMemo, useCallback, type ReactNode } from "react"
+import {createContext, useState, useEffect, useMemo, useCallback, useReducer, useRef, type ReactNode} from "react"
 
 import { CreateInitialActivity, Activity } from "../types/activity"
 import { ActivityResponse } from "../types/activity-api"
@@ -44,196 +45,243 @@ interface WorkoutProviderProps {
   children: ReactNode
 }
 
-export function WorkOutProvider({children}: WorkoutProviderProps){
+interface WorkoutData {
+  activity: Activity
+  runtime: WorkoutRunTime
+}
+
+type WorkoutAction =
+  | { type: 'set-activity'; activity: Activity }
+  | { type: 'set-runtime'; runtime: WorkoutRunTime }
+  | { type: 'process-position'; position: CurrentPosition }
+  | { type: 'reset' }
+
+function WorkoutReducer(state: WorkoutData, action: WorkoutAction): WorkoutData {
+  switch (action.type) {
+    case 'set-activity':
+      return { ...state, activity: action.activity }
+
+    case 'set-runtime':
+      return { ...state, runtime: action.runtime }
+
+    case 'reset':
+      return {
+        activity: CreateInitialActivity(),
+        runtime: { currentSpeed: 0, currentPace: 0 }
+      }
+
+    case 'process-position': {
+      const position = action.position
+      const prev = state.activity
+      const lastPosition = prev.path.at(-1)
+
+      if (!lastPosition) {
+        return {
+          ...state,
+          activity: { ...prev, path: [position] }
+        }
+      }
+
+      if (
+        lastPosition.latitude === position.latitude &&
+        lastPosition.longitude === position.longitude
+      ) {
+        return state
+      }
+
+      const segmentDistance = CalculateDistance(lastPosition, position)
+      const segmentDuration = (position.timestamp - lastPosition.timestamp) / 1000
+
+      if (segmentDuration <= 0) return state
+
+      const currentSpeed = CalculateSpeed(segmentDistance, segmentDuration)
+      const currentPace = CalculatePace(segmentDistance, segmentDuration)
+      const elevationGain = CalculateElevate(lastPosition, position)
+
+      const totalDistance = prev.distance + segmentDistance
+      const totalActiveDuration = prev.activeDuration + segmentDuration
+
+      return {
+        activity: {
+          ...prev,
+          path: [...prev.path, position],
+          distance: totalDistance,
+          activeDuration: totalActiveDuration,
+          averageSpeed: CalculateSpeed(totalDistance, totalActiveDuration),
+          averageActivePace: CalculatePace(totalDistance, totalActiveDuration),
+          elevationGain: prev.elevationGain + elevationGain,
+          maxSpeed: Math.max(prev.maxSpeed, currentSpeed),
+          minSpeed: prev.minSpeed === 0
+            ? currentSpeed
+            : Math.min(prev.minSpeed, currentSpeed)
+        },
+        runtime: {
+          currentPace,
+          currentSpeed
+        }
+      }
+    }
+  }
+}
+
+export function WorkOutProvider({ children }: WorkoutProviderProps) {
+  const [workoutData, dispatch] = useReducer(WorkoutReducer, {
+    activity: CreateInitialActivity(),
+    runtime: { currentSpeed: 0, currentPace: 0 }
+  })
+
+  const { activity, runtime } = workoutData
+  const [workoutState, setWorkoutState] = useState<WorkOutActivityState>('idle')
+  const workoutStateRef = useRef<WorkOutActivityState>('idle')
+
   const { position, StartTracking, StopTracking } = UserLocation()
-  const [ activity, setActivity ] = useState(CreateInitialActivity())
-  const [ workoutState, setWorkoutState ] =  useState<WorkOutActivityState>('idle')
-  const [ runtime, setRuntime ] = useState<WorkoutRunTime>({currentSpeed: 0, currentPace: 0})
-  const { elapsedSeconds, activeSeconds, ResetTimer} = WorkOutTimer(workoutState)
+  const { elapsedSeconds, activeSeconds, ResetTimer } = WorkOutTimer(workoutState)
+
+  const UpdateActivity = useCallback((nextActivity: Activity) => {
+    dispatch({ type: 'set-activity', activity: nextActivity })
+  }, [])
+
+  const UpdateWorkoutState = useCallback((nextState: WorkOutActivityState) => {
+    workoutStateRef.current = nextState
+    setWorkoutState(nextState)
+  }, [])
 
   // GPS
   useEffect(() => {
     StartTracking()
-
     return () => StopTracking()
   }, [StartTracking, StopTracking])
 
   // PATH GPS PROCESS
   useEffect(() => {
-    if(workoutState !== 'running') return
-    if(!position) return 
-    if(!IsValidPosition(position)) return
-    if(!IsTrackablePosition(position)) return
+    if (workoutState !== 'running') return
+    if (!position) return
+    if (!IsValidPosition(position)) return
+    if (!IsTrackablePosition(position)) return
 
-    setActivity(prev => {
-      const lastPosition = prev.path.at(-1)
-
-      if(!lastPosition) {
-        return {
-          ...prev,
-          path: [position]
-        }
-      }
-
-      if(lastPosition.latitude === position.latitude &&
-        lastPosition.longitude === position.longitude) {
-          return prev
-      }
-
-      const SegmentDistance = CalculateDistance(lastPosition, position)
-      const SegmentDuration = (position.timestamp - lastPosition.timestamp) / 1000
-      if(SegmentDuration <= 0) {
-        return prev
-      }
-
-      const CurrentSpeed = CalculateSpeed(SegmentDistance, SegmentDuration)
-      const CurrentPace = CalculatePace(SegmentDistance, SegmentDuration)
-      const ElevationGain = CalculateElevate(lastPosition, position)
-
-      const TotalDistance = prev.distance + SegmentDistance
-      const TotalActiveDuration = prev.activeDuration + SegmentDuration
-
-      const AverageSpeed = CalculateSpeed(TotalDistance, TotalActiveDuration)
-      const AverageActivePace = CalculatePace(TotalDistance, TotalActiveDuration)
-
-      setRuntime({
-        currentPace: CurrentPace,
-        currentSpeed: CurrentSpeed
-      })
-
-      return {
-        ...prev,
-        path: [...prev.path, position],
-        distance: TotalDistance,
-        activeDuration: TotalActiveDuration,
-        averageSpeed: AverageSpeed,
-        averageActivePace: AverageActivePace,
-        elevationGain: prev.elevationGain + ElevationGain,
-        maxSpeed: Math.max(prev.maxSpeed, CurrentSpeed),
-        minSpeed: prev.minSpeed === 0 ? CurrentSpeed : Math.min(prev.minSpeed, CurrentSpeed)
-      }
-
-    })
+    dispatch({ type: 'process-position', position })
   }, [position, workoutState])
 
   const SetWorkoutCategory = useCallback((category: WorkoutCategory) => {
-    if(workoutState !== 'idle') return
+    if (workoutStateRef.current !== 'idle') return
 
-    setActivity(prev => ({
-      ...prev,
+    UpdateActivity({
+      ...activity,
       category
-    }))
-  }, [workoutState])
+    })
+  }, [activity, UpdateActivity])
 
   const StartWorkout = useCallback(() => {
-    if(!position) return
-    if(!IsValidPosition(position)) return
-    if(!activity.category) {
+    if (!position || !IsValidPosition(position)) return
+
+    if (!activity.category) {
       alert("Selecione uma categoria")
       return
     }
 
-    setWorkoutState('running')
-
-    setRuntime({
-     currentPace: 0,
-     currentSpeed: 0
+    dispatch({
+      type: 'set-runtime',
+      runtime: { currentSpeed: 0, currentPace: 0 }
     })
 
-    setActivity(prev => ({
-      ...prev,
+    UpdateActivity({
+      ...activity,
       id: crypto.randomUUID(),
-
       startedAt: new Date(),
       finishedAt: null,
       path: [position],
-
       distance: 0,
       totalDuration: 0,
       activeDuration: 0,
       elevationGain: 0,
-
       averagePace: 0,
       averageSpeed: 0,
-
+      averageActivePace: 0,
       maxSpeed: 0,
       minSpeed: 0,
-
       calories: 0,
       steps: 0
-    })) 
-  }, [position, activity.category])
+    })
+
+    UpdateWorkoutState('running')
+  }, [position, activity, UpdateActivity, UpdateWorkoutState])
 
   const PauseWorkout = useCallback(() => {
-    setWorkoutState('paused')
-  },[])
-
-  const StopWorkout = useCallback((mapSnapshot: string | null) => {
-    setWorkoutState('stopped')
-
-    setActivity(prev => {
-      const totalDuration = elapsedSeconds
-      const activeDuration = activeSeconds
-
-      return {
-        ...prev,
-        totalDuration,
-        activeDuration,
-        averagePace: CalculatePace(prev.distance, totalDuration),
-        mapSnapshot
-      }
-    })
-  },[elapsedSeconds, activeSeconds])
+    UpdateWorkoutState('paused')
+  }, [UpdateWorkoutState])
 
   const ResumeWorkout = useCallback(() => {
-    setWorkoutState('running')
-  },[])
+    UpdateWorkoutState('running')
+  }, [UpdateWorkoutState])
 
-  const FinishWorkout = useCallback(async (): Promise<ActivityResponse> =>  {
-    const totalDuration = elapsedSeconds
-    const activeDuration = activeSeconds
+  const StopWorkout = useCallback((mapSnapshot: string | null) => {
+    UpdateWorkoutState('stopped')
 
+    UpdateActivity({
+      ...activity,
+      totalDuration: elapsedSeconds,
+      activeDuration: activeSeconds,
+      averagePace: CalculatePace(activity.distance, elapsedSeconds),
+      mapSnapshot
+    })
+  }, [activity, elapsedSeconds, activeSeconds, UpdateActivity, UpdateWorkoutState])
+
+  const FinishWorkout = useCallback(async (): Promise<ActivityResponse> => {
     const finishedActivity: Activity = {
       ...activity,
       finishedAt: new Date(),
-
-      totalDuration,
-      activeDuration,
-
-      averagePace: CalculatePace(activity.distance, totalDuration),
-      averageActivePace: CalculatePace(activity.distance, activeDuration)
+      totalDuration: elapsedSeconds,
+      activeDuration: activeSeconds,
+      averagePace: CalculatePace(activity.distance, elapsedSeconds),
+      averageActivePace: CalculatePace(activity.distance, activeSeconds)
     }
 
-    const createdActivity =  await CreateActivity(finishedActivity)
+    const createdActivity = await CreateActivity(finishedActivity)
 
-    setActivity(finishedActivity)
-    setWorkoutState('finished')
+    UpdateActivity(finishedActivity)
+    UpdateWorkoutState('finished')
 
     return createdActivity
-  },[activity, elapsedSeconds, activeSeconds])
+  }, [activity, elapsedSeconds, activeSeconds, UpdateActivity, UpdateWorkoutState])
 
-  const ResetWorkout = useCallback(() =>  {
-    setWorkoutState('idle')
- 
+  const ResetWorkout = useCallback(() => {
+    UpdateWorkoutState('idle')
     ResetTimer()
-
-    setRuntime({
-      currentSpeed: 0,
-      currentPace: 0,
-    })
-
-    setActivity(CreateInitialActivity())
-  }, [ResetTimer])
+    dispatch({ type: 'reset' })
+  }, [ResetTimer, UpdateWorkoutState])
 
   const value = useMemo(() => ({
-    activity, workoutState, elapsedSeconds, activeSeconds, runtime, position, 
-    SetWorkoutCategory, StartWorkout, PauseWorkout, StopWorkout, ResumeWorkout, FinishWorkout, ResetWorkout
-  }),[activity, workoutState, elapsedSeconds, activeSeconds, runtime, position,
-     SetWorkoutCategory, StartWorkout, PauseWorkout, StopWorkout, ResumeWorkout, FinishWorkout, ResetWorkout
+    activity,
+    workoutState,
+    elapsedSeconds,
+    activeSeconds,
+    runtime,
+    position,
+    SetWorkoutCategory,
+    StartWorkout,
+    PauseWorkout,
+    ResumeWorkout,
+    StopWorkout,
+    FinishWorkout,
+    ResetWorkout
+  }), [
+    activity,
+    workoutState,
+    elapsedSeconds,
+    activeSeconds,
+    runtime,
+    position,
+    SetWorkoutCategory,
+    StartWorkout,
+    PauseWorkout,
+    ResumeWorkout,
+    StopWorkout,
+    FinishWorkout,
+    ResetWorkout
   ])
 
-  return(
-    <WorkoutContext.Provider value = {value}>
+  return (
+    <WorkoutContext.Provider value={value}>
       {children}
     </WorkoutContext.Provider>
   )

@@ -22,6 +22,7 @@ export function QRCodeProfile({ HandleToggleQRCodeProfileModal }: IQRCodeProfile
   if(!profileUrl) {
     return null
   }
+  
   return(
     <div className="h-svh w-full inset-0 flex absolute bg-zinc-950/70 px-6">
       <div 

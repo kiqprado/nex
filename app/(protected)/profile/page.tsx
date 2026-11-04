@@ -23,8 +23,6 @@ import { LogoutButton } from "@/app/elements/button-logout"
 
 import MaleAvatar from '../../../public/avatar-profile/male-avatar.jpg'
 import { PulseIcon, StackPlusIcon, TrophyIcon, CaretDoubleRightIcon, QrCodeIcon, FireIcon } from "@phosphor-icons/react"
-import { latest } from "maplibre-gl"
-
 
 
 export default function Profile() {
@@ -40,14 +38,6 @@ export default function Profile() {
   const [ loadingActivitiesStreak, setLoadingActivitiesStreak ] = useState(true)
 
   const [ QRCodeProfileModal, setQRCodeProfileModal ] = useState(false)
-
-  if(loading) {
-    return null
-  }
-
-  if(!user) {
-    return null
-  }
 
   function HandleToggleQRCodeProfileModal() {
     setQRCodeProfileModal(prev => !prev)
@@ -79,18 +69,28 @@ export default function Profile() {
   }, [])
 
   useEffect(() => {
+    let cancelled = false
+
     async function LoadActivitiesCount() {
       try {
         const activities = await GetActivitiesCount()
-        setActivitiesCount(activities.count)
+        if(!cancelled) {
+          setActivitiesCount(activities.count)
+        } 
       } catch (error) {
         console.error("Failed to Get Activities Count", error)
       } finally {
-        setLoadingActivitiesCount(false)
+        if(!cancelled) {
+          setLoadingActivitiesCount(false)
+        }
       }
     }
 
     LoadActivitiesCount()
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
@@ -99,7 +99,6 @@ export default function Profile() {
     async function LoadActivitiesStreak() {
       try {
         const streak = await GetActivitiesStreak()
-
         if(!cancelled) {
           setActivitiesStreak(streak)
         }
@@ -151,6 +150,14 @@ export default function Profile() {
       totalDistance
     }
   }, [activities])
+
+   if(loading) {
+    return null
+  }
+
+  if(!user) {
+    return null
+  }
  
   return(
     <div 

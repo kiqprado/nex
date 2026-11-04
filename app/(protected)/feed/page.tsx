@@ -40,7 +40,7 @@ export default function Feed() {
 
   return(
     <div
-      className="flex flex-col justify-center gap-3 overflow-y-auto"
+      className="flex flex-col justify-center gap-3 py-3 overflow-y-auto"
     >
       {activities.length > 0 ? (
         activities.slice().reverse().map(activity => (

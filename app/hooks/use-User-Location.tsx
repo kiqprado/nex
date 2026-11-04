@@ -1,3 +1,4 @@
+
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from "react"
@@ -14,20 +15,16 @@ export interface IUserLocation {
 }
 
 export function UserLocation(): IUserLocation {
-  const [ position, setPosition ] = useState<CurrentPosition | null>(null)
-  const [ permission, setPermission ] = useState<'prompt' | 'granted' | 'denied'>('prompt')
-  const [ loading, setLoading ] = useState(false)
-  const [ error, setError ] = useState<GeolocationPositionError | null>(null)
+  const [position, setPosition] = useState<CurrentPosition | null>(null)
+  const [permission, setPermission] = useState<'prompt' | 'granted' | 'denied'>('prompt')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<GeolocationPositionError | null>(null)
 
   const watchIDRef = useRef<number | null>(null)
 
   const handleRequestSuccess = useCallback(
-    ({ coords, timestamp }:  GeolocationPosition) => {
-      setPermission('granted')
-      setLoading(false)
-      setError(null)
-
-      setPosition({
+    ({ coords, timestamp }: GeolocationPosition) => {
+      const newPosition: CurrentPosition = {
         latitude: coords.latitude,
         longitude: coords.longitude,
         altitude: coords.altitude,
@@ -36,40 +33,45 @@ export function UserLocation(): IUserLocation {
         accuracy: coords.accuracy,
         heading: coords.heading,
         timestamp,
-      })
-  }, [])
+      }
+
+      setPermission('granted')
+      setLoading(false)
+      setError(null)
+      setPosition(newPosition)
+    },
+    []
+  )
 
   const handleRequestError = useCallback((err: GeolocationPositionError) => {
     setLoading(false)
     setError(err)
 
-    if(err.code === err.PERMISSION_DENIED) {
+    if (err.code === err.PERMISSION_DENIED) {
       setPermission('denied')
     }
   }, [])
 
   const StartTracking = useCallback(() => {
-    if(!navigator.geolocation) return
-    if(watchIDRef.current !== null) {
-      return
-    }
+    if (!navigator.geolocation) return
+    if (watchIDRef.current !== null) return
 
     setLoading(true)
     setError(null)
 
     watchIDRef.current = navigator.geolocation.watchPosition(
       handleRequestSuccess,
-      handleRequestError, 
+      handleRequestError,
       {
         enableHighAccuracy: true,
         maximumAge: 1000,
-        timeout: 10000
+        timeout: 10000,
       }
     )
   }, [handleRequestSuccess, handleRequestError])
 
   const StopTracking = useCallback(() => {
-    if(watchIDRef.current === null) return
+    if (watchIDRef.current === null) return
 
     navigator.geolocation.clearWatch(watchIDRef.current)
     watchIDRef.current = null
@@ -77,7 +79,7 @@ export function UserLocation(): IUserLocation {
   }, [])
 
   useEffect(() => {
-    return() => StopTracking()
+    return () => StopTracking()
   }, [StopTracking])
 
   return {
@@ -85,8 +87,7 @@ export function UserLocation(): IUserLocation {
     permission,
     loading,
     error,
-    
     StartTracking,
-    StopTracking
+    StopTracking,
   }
 }

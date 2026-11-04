@@ -10,9 +10,7 @@ export function LogoutButton() {
   async function HandleLogoutUser() {
     try {
       await LogoutUser()
-
       SetUser(null)
-
       router.replace("/")
     } catch (error) {
       console.error("Failed to logout User", error)

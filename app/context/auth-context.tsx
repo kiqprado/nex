@@ -35,15 +35,13 @@ export function AuthProvider({ children }: IAuthProvider) {
   function SetUser(user: AuthUserResponse | null) {
     setUser(user)
   }
-
-  const RefreshUser = useCallback( async() => {
+  
+  const RefreshUser = useCallback(async() => {
     try {
       const response = await GetAuthenticatedUser()
-
       setUser(response?.user ?? null)
     } catch (error) {
-      console.error("Failed To Authenticated user", error)
-
+      console.error("Failed to Authenticate User", error)
       setUser(null)
     } finally {
       setLoading(false)
@@ -51,8 +49,32 @@ export function AuthProvider({ children }: IAuthProvider) {
   }, [])
 
   useEffect(() => {
-    void RefreshUser()
-  }, [RefreshUser])
+    let cancelled = false
+
+    async function RestoreSession() {
+      try {
+        const response = await GetAuthenticatedUser()
+        if(!cancelled) {
+          setUser(response?.user ?? null)
+        }
+      } catch (error) {
+        if(!cancelled) {
+          console.error("Failed to Authenticate user", error)
+          setUser(null)
+        }
+      } finally {
+        if(!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    void RestoreSession()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return(
     <AuthContext.Provider
