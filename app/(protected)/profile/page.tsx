@@ -162,7 +162,10 @@ export default function Profile() {
   return(
     <div 
       className="w-full h-svh relative 
-      px-6 py-3 flex flex-col gap-6 "
+      px-6 py-3 flex flex-col gap-6
+      bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.07),transparent_65%),linear-gradient(180deg,#18181b_0%,#09090b_100%)]
+    px-6 pt-4 pb-10
+    shadow-[0_-8px_25px_rgba(0,0,0,0.4),0_-8px_30px_rgba(139,92,246,0.03)]"
     >
 
       <LogoutButton/>

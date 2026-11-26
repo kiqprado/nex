@@ -14,8 +14,12 @@ interface IWorkoutStatsBar {
 export function WorkoutStatsBar({activity, runtime, activeTimer}: IWorkoutStatsBar) {
   return(
   <div
-    className="absolute bottom-[18%] left-1/2 -translate-x-1/2
-    w-[96%] rounded-lg bg-zinc-900 px-6 py-2"
+    className="
+      absolute bottom-[18%] left-1/2 -translate-x-1/2
+      w-[96%] rounded-xl
+      bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.13),transparent_75%),linear-gradient(145deg,#18181b_0%,#09090b_100%)]
+      px-6 py-2
+      shadow-[0_8px_25px_rgba(0,0,0,0.4),0_8px_30px_rgba(139,92,246,0.09)]"
   >
     <div className="flex w-full gap-8 items-baseline">
       <div className="w-1/3 flex flex-col items-center">

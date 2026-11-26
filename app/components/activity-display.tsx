@@ -27,56 +27,85 @@ export function ActivityDisplay({activity}: IActivityDisplay) {
   }
 
   return(
-    <div className="w-full flex flex-col gap-6 px-6">
+    <div
+      className="
+        relative isolate flex w-full flex-col gap-5
+        overflow-hidden rounded-2xl
+        bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.13),transparent_55%),linear-gradient(145deg,#18181b_0%,#09090b_100%)]
+        px-5 py-4
+        shadow-[0_8px_25px_rgba(0,0,0,0.45),0_12px_35px_rgba(139,92,246,0.09)]
+        transition-all duration-300
+        hover:shadow-[0_10px_30px_rgba(0,0,0,0.5),0_14px_40px_rgba(139,92,246,0.16)]"
+    >
       <Link
         href={`/activities/${activity.id}`}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-5"
       >
-        <div
-          className="flex items-center gap-3"
-        >
-          <div className="h-12 w-12 rounded-full bg-red-500"/>
-          <div
-            className="flex flex-col justify-center"
-          >
-            <h4>{user.name}</h4>
-            <span className="text-xs tracking-widest">01 de Setembro ás 14:30hrs</span>
-            <span className="text-xs tracking-widest">São Paulo - SP</span>
+        <div className="flex items-center gap-3">
+          <div className="h-12 w-12 shrink-0 rounded-full bg-red-500 shadow-[0_0_18px_rgba(239,68,68,0.18)]" />
+
+          <div className="flex flex-col justify-center">
+            <h4 className="font-semibold text-zinc-100">
+              {user.name}
+            </h4>
+
+            <span className="text-xs tracking-wide text-zinc-400">
+              01 de Setembro às 14:30hrs
+            </span>
+
+            <span className="text-xs tracking-wide text-zinc-500">
+              São Paulo - SP
+            </span>
           </div>
         </div>
 
-        <h2 className="tracking-wider">Título da Atividade</h2>
+        <h2 className="text-base font-semibold tracking-wide text-zinc-100">
+          Título da Atividade
+        </h2>
 
-        <div className="flex items-center justify-evenly">
-          <div
-            className="flex flex-col items-center justify-center gap-0.5"
-          >
-            <span className="text-sm tracking-wide">Distância</span>
-            <span className="font-bold tracking-wider">{FormattedDistance(activity.distance)}</span>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+              Distância
+            </span>
+            <span className="text-sm font-bold tracking-wide text-white">
+              {FormattedDistance(activity.distance)}
+            </span>
           </div>
-          <div
-            className="flex flex-col items-center justify-center gap-0.5"
-          >
-            <span className="text-sm tracking-wide">Ritmo</span>
-            <span className="font-bold tracking-wider">{FormattedPace(activity.averageActivePace)}</span>
+
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+              Ritmo
+            </span>
+            <span className="text-sm font-bold tracking-wide text-white">
+              {FormattedPace(activity.averageActivePace)}
+            </span>
           </div>
-          <div
-            className="flex flex-col items-center justify-center gap-0.5"
-          >
-            <span className="text-sm tracking-wide">Tempo</span>
-            <span className="font-bold tracking-wider">{FormattedDuration(activity.activeDuration)}</span>
+
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+              Tempo
+            </span>
+            <span className="text-sm font-bold tracking-wide text-white">
+              {FormattedDuration(activity.activeDuration)}
+            </span>
           </div>
         </div>
       </Link>
 
-      <div
-        className="flex items-center justify-evenly"
-      >
-        <button>
-          <ThumbsUpIcon size={26}/>
+      <div className="flex items-center justify-evenly pt-1">
+        <button
+          type="button"
+          className="text-zinc-400 transition-colors duration-200 hover:text-[#b7ff3c]"
+        >
+          <ThumbsUpIcon size={23} />
         </button>
-        <button>
-          <ExportIcon size={26}/>
+
+        <button
+          type="button"
+          className="text-zinc-400 transition-colors duration-200 hover:text-[#8b5cf6]"
+        >
+          <ExportIcon size={23} />
         </button>
       </div>
     </div>
