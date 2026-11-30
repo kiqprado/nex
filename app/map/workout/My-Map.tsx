@@ -18,7 +18,9 @@ export function MyMap({ mapRef} : IMyMap) {
      <Map
       ref={mapRef}
       mapLib={maplibregl}
-      preserveDrawingBuffer
+      canvasContextAttributes={{
+        preserveDrawingBuffer: true
+      }}
       initialViewState={InitialMapView}
       mapStyle="https://tiles.openfreemap.org/styles/liberty"
       style={{
