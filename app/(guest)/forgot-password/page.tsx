@@ -34,7 +34,7 @@ export default function ForgotPasswordForm() {
             text-zinc-300
           "
         >
-          E-mail ou telefone
+          E-mail ou Telefone
         </label>
 
         <input
